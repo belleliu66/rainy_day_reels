@@ -1386,30 +1386,39 @@ a:hover {
   color: var(--page-text);
 }
 
-/* Phones: the section grows with its text (no fixed screen height), and the photo
-   sits below the text at full width in its natural landscape shape. */
-@media (max-width: 680px) {
+/* Phones: the section grows with its text (no fixed screen height). The text block's
+   pieces join the column directly (display: contents) so the photo can sit between the
+   title and the paragraphs, at full width in its natural landscape shape. */
+@media (max-width: 600px) {
   .banner--about .banner__overlay.about-split {
     flex-direction: column;
     height: auto;
     min-height: 100vh;
     padding: 5rem 1.5rem 2.5rem;
-    gap: 2rem;
+    gap: 0.7rem;
   }
 
   .about-text {
-    height: auto;
-    padding: 0;
-    justify-content: start;
+    display: contents;
+  }
+
+  .about-text > * {
+    order: 2;
+  }
+
+  .about-text h2.about-title {
+    order: 0;
   }
 
   .about-photo-wrap {
+    order: 1;
     flex: none;
     width: 100%;
     max-width: 100%;
     height: auto;
     aspect-ratio: 4 / 3;
     align-self: stretch;
+    margin: 0.8rem 0 1.1rem;
   }
 }
 

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Contact — Rainy Day Reels</title>
   <link rel="stylesheet" href="styles.css" />
+  <!-- Cloudflare Turnstile (spam check) -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -31,8 +33,8 @@
         </h1>
       </header>
 
-      <!-- Layout only for now: the form doesn't send yet (to be wired up once the domain is set up). -->
-      <form class="contact-form" id="quote-form" aria-label="Quote request form">
+      <!-- Sent by the Cloudflare Pages Function in functions/api/contact.js -->
+      <form class="contact-form" id="quote-form" action="/api/contact" method="post" aria-label="Quote request form">
         <div class="form-field">
           <label for="cf-name">Name <span class="req" aria-hidden="true">*</span></label>
           <input id="cf-name" name="name" type="text" autocomplete="name" required />
@@ -101,6 +103,17 @@
           <textarea id="cf-details" name="details" rows="6" required placeholder="Tell me about your project, plus links to any reference videos."></textarea>
         </div>
 
+        <!-- Honeypot: hidden from people; bots that fill it in are ignored. -->
+        <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+          <label for="cf-website">Leave this field empty</label>
+          <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <!-- TODO before merging: replace the test site key (always passes) with the real Turnstile site key. -->
+        <div class="form-field--full">
+          <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-theme="light"></div>
+        </div>
+
         <div class="form-actions form-field--full">
           <p class="form-note"><span class="req" aria-hidden="true">*</span> Required</p>
           <button type="submit" class="form-submit">Send request</button>
@@ -120,11 +133,45 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    // Layout preview only: the form doesn't send anything yet.
-    document.getElementById('quote-form').addEventListener('submit', (e) => {
+    // Send the quote request to /api/contact without leaving the page.
+    const form = document.getElementById('quote-form');
+    const statusEl = document.getElementById('form-status');
+    const submitBtn = form.querySelector('.form-submit');
+    const FALLBACK = 'Sorry, your request couldn’t be sent. Please email mcbjjm@gmail.com instead.';
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      document.getElementById('form-status').textContent =
-        'This form isn’t active yet. Please email mcbjjm@gmail.com for now.';
+      const data = new FormData(form);
+      if (!data.get('cf-turnstile-response')) {
+        statusEl.textContent = 'Please wait a moment for the spam check to finish, then try again.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+      statusEl.textContent = '';
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: data,
+          headers: { Accept: 'application/json' },
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || !result.ok) throw new Error(result.error || FALLBACK);
+
+        form.reset();
+        form.querySelectorAll('.form-field, .form-field--full').forEach((el) => {
+          if (el !== statusEl) el.style.display = 'none';
+        });
+        statusEl.textContent = 'Thank you! Your request has been sent. You’ll get a confirmation email shortly, and Michael will be in touch soon.';
+      } catch (err) {
+        statusEl.textContent = err.message || FALLBACK;
+        if (window.turnstile) window.turnstile.reset();
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send request';
+      }
     });
   </script>
 </body>

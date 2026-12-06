@@ -46,9 +46,11 @@
 
       <!-- The wall. The script orders tiles by data-rank (5 = best, shown first), shuffles
            a little on each visit, mixes shapes and groups, and packs them into columns.
-           Order here only matters if the script fails. Two kinds of tile (see /add-portfolio-page):
+           Order here only matters if the script fails. Three kinds of tile (see /add-portfolio-page):
            - YouTube: data-kind="youtube", data-src = video ID, still from i.ytimg.com
-           - Photo:   data-kind="photo",   data-src = R2 URL, data-alt = description -->
+           - Photo:   data-kind="photo",   data-src = R2 URL, data-alt = description
+           - Album:   data-kind="album", cover <img> + count badge; its photos are listed in the
+                      <ul class="work-album"> after the button (data-src + data-alt), in viewing order -->
       <div class="work-wall">
         <div class="work-item" data-groups="short-films" data-rank="3">
           <button type="button" class="work-tile" data-kind="youtube" data-src="j426kLJ23Ps" data-title="Grand Canyon: A Whole New Scale" aria-label="Play video: Grand Canyon: A Whole New Scale">
@@ -193,6 +195,26 @@
             <span class="work-title">CEMA 2024 Seattle</span>
           </button>
         </div>
+        <div class="work-item" data-groups="real-estate" data-rank="4">
+          <button type="button" class="work-tile work-tile--album" data-kind="album" data-title="The Bravern" aria-label="Open photo album: The Bravern, 11 photos">
+            <img src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_01_web.jpg" alt="" width="2000" height="1333" loading="lazy" />
+            <span class="work-count" aria-hidden="true">11 photos</span>
+            <span class="work-title">The Bravern</span>
+          </button>
+          <ul class="work-album" hidden>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_01_web.jpg" data-alt="Residents' lounge with green and brown armchairs, a crystal chandelier and tall windows"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_10_web.jpg" data-alt="Wooden front doors under a canopy reading “The Bravern Signature Residences”"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_02_web.jpg" data-alt="Lounge with a fireplace, crystal chandeliers, armchairs and floor-to-ceiling windows"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_03_web.jpg" data-alt="Private theater room with deep grey sofas facing a large projection screen"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_04_web.jpg" data-alt="Club room with a bar counter and high stools, a brick feature wall and a pool table"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_05_web.jpg" data-alt="Club room with a pool table, a bar and a brick wall with a mounted TV"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_06_web.jpg" data-alt="Rooftop terrace with grey outdoor sofas around a round table, a glass greenhouse behind"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_07_web.jpg" data-alt="Stone water feature in front of fire pits and a glass greenhouse on a rooftop terrace"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_08_web.jpg" data-alt="Two long glass-sided fire pits with stone bases, lined by benches, in a courtyard between towers"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_09_web.jpg" data-alt="Dining room with long tables, leather chairs and tall windows with gold curtains"></li>
+            <li data-src="https://pub-b90a8e956c8f4cb28ee9d0205af29830.r2.dev/bravern/bravern_11_web.jpg" data-alt="Shopping street with shop fronts, potted shrubs and outdoor café tables"></li>
+          </ul>
+        </div>
       </div>
     </div>
   </main>
@@ -225,6 +247,8 @@
       const threeCols = window.matchMedia('(min-width: 901px)');
       let current = 0;
       let opener = null;
+      let album = null; // while an album is open: its photos, and which one is showing
+      let albumIndex = 0;
 
       // What each tile looks like: its rank, shape (from the image's width/height) and main group.
       const info = new Map(items.map((el) => {
@@ -296,9 +320,27 @@
 
       const visibleTiles = () => order.filter((el) => !el.hidden).map((el) => el.querySelector('.work-tile'));
 
+      // Album: one photo at a time, caption "Title · 3 / 11"; the next photo is fetched ahead.
+      function showAlbumPhoto() {
+        const photos = album.photos;
+        const p = photos[albumIndex];
+        stage.textContent = '';
+        const img = document.createElement('img');
+        img.src = p.dataset.src;
+        img.alt = p.dataset.alt || '';
+        stage.append(img);
+        caption.textContent = `${album.title} · ${albumIndex + 1} / ${photos.length}`;
+        new Image().src = photos[(albumIndex + 1) % photos.length].dataset.src;
+      }
+
       function show(tile) {
         stage.textContent = '';
-        if (tile.dataset.kind === 'youtube') {
+        album = null;
+        if (tile.dataset.kind === 'album') {
+          album = { title: tile.dataset.title, photos: [...tile.closest('.work-item').querySelectorAll('.work-album li')] };
+          albumIndex = 0;
+          showAlbumPhoto();
+        } else if (tile.dataset.kind === 'youtube') {
           const frame = document.createElement('iframe');
           frame.src = `https://www.youtube-nocookie.com/embed/${tile.dataset.src}?autoplay=1&rel=0&playsinline=1`;
           frame.title = tile.dataset.title;
@@ -316,6 +358,11 @@
       }
 
       function step(dir) {
+        if (album) {
+          albumIndex = (albumIndex + dir + album.photos.length) % album.photos.length;
+          showAlbumPhoto();
+          return;
+        }
         const tiles = visibleTiles();
         if (!tiles.length) return;
         current = (current + dir + tiles.length) % tiles.length;
@@ -346,6 +393,7 @@
       viewer.addEventListener('close', () => {
         stage.textContent = '';
         caption.textContent = '';
+        album = null;
         if (opener) opener.focus();
       });
     })();

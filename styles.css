@@ -1052,6 +1052,60 @@ a:hover {
   text-align: left;
 }
 
+/* Album tiles: two "cards" peek out behind the cover, plus a photo-count badge */
+.work-item:has(.work-tile--album) {
+  padding-top: 10px;
+}
+
+.work-tile--album {
+  overflow: visible;
+  box-shadow:
+    6px -5px 0 -1px #d9cfc2,
+    12px -10px 0 -2px #c4b8a9,
+    0 18px 45px rgba(17, 15, 14, 0.12);
+}
+
+.work-tile--album img {
+  border-radius: inherit;
+}
+
+.work-tile--album .work-title {
+  border-radius: 0 0 0.8rem 0.8rem;
+}
+
+.work-tile--album:hover {
+  box-shadow:
+    6px -5px 0 -1px #d9cfc2,
+    12px -10px 0 -2px #c4b8a9,
+    0 22px 52px rgba(17, 15, 14, 0.18);
+}
+
+.work-count {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem 0.3rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+/* Small "stack of photos" icon before the count */
+.work-count::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.55rem;
+  border: 1.5px solid #fff;
+  border-radius: 2px;
+  box-shadow: 2px -2px 0 -0.5px rgba(255, 255, 255, 0.7);
+}
+
 /* Viewer (pop-up) */
 .work-viewer {
   width: 100vw;
@@ -1187,6 +1241,29 @@ a:hover {
   .work-title {
     font-size: 0.75rem;
     padding: 1.4rem 0.6rem 0.5rem;
+  }
+
+  .work-item:has(.work-tile--album) {
+    padding-top: 7px;
+  }
+
+  .work-tile--album,
+  .work-tile--album:hover {
+    box-shadow:
+      4px -3.5px 0 -1px #d9cfc2,
+      8px -7px 0 -2px #c4b8a9,
+      0 18px 45px rgba(17, 15, 14, 0.12);
+  }
+
+  .work-tile--album .work-title {
+    border-radius: 0 0 0.6rem 0.6rem;
+  }
+
+  .work-count {
+    top: 0.45rem;
+    right: 0.45rem;
+    font-size: 0.65rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.45rem;
   }
 
   /* Phones: arrows sit under the picture, beside the caption */
